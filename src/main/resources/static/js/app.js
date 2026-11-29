@@ -83,4 +83,29 @@ document.addEventListener("DOMContentLoaded", () => {
       icon.classList.toggle("bi-eye-slash", showPassword);
     });
   });
+
+  const paymentOrder = document.getElementById("orderId");
+  const paymentAmount = document.getElementById("amount");
+  const paymentBalance = document.getElementById("balance");
+  if (paymentOrder && paymentAmount && paymentBalance) {
+    const money = (value) => Number(value || 0).toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+    const showPaymentBalance = () => {
+      const selected = paymentOrder.selectedOptions[0];
+      const balance = selected?.dataset.balance;
+      if (!balance) {
+        paymentBalance.hidden = true;
+        paymentAmount.value = "";
+        paymentAmount.max = "";
+        return;
+      }
+      paymentBalance.hidden = false;
+      paymentBalance.textContent = `Order total: ${money(selected.dataset.total)} | Paid: ${money(selected.dataset.paid)} | Balance due: ${money(balance)}`;
+      paymentAmount.max = balance;
+      paymentAmount.value = balance;
+    };
+    paymentOrder.addEventListener("change", showPaymentBalance);
+  }
 });
