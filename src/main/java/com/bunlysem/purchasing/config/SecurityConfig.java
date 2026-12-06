@@ -26,7 +26,7 @@ public class SecurityConfig {
             .formLogin(form -> form
                 .loginPage("/login")
                 .loginProcessingUrl("/login")
-                .defaultSuccessUrl("/dashboard", true)
+                .defaultSuccessUrl("/dashboard/index", true)
                 .failureUrl("/login?error=true")
                 .permitAll())
             .logout(logout -> logout

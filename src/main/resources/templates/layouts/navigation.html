@@ -4,7 +4,7 @@
 <aside th:fragment="sidebar" class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar" aria-label="Main navigation">
     <div class="sidebar-brand"><span class="brand-mark" aria-hidden="true">PM</span> Purchasing</div>
     <nav class="side-nav" aria-label="Main navigation">
-        <a th:href="@{/dashboard}" th:classappend="${activeCode == 'DASHBOARD' ? 'active' : ''}"><i class="bi bi-grid-1x2"></i><span>Dashboard</span></a>
+        <a th:href="@{/dashboard/index}" th:classappend="${activeCode == 'DASHBOARD' ? 'active' : ''}"><i class="bi bi-grid-1x2"></i><span>Dashboard</span></a>
         <div class="side-group">Purchasing</div>
         <a th:href="@{/orders}" th:classappend="${activeCode == 'ORDERS' ? 'active' : ''}"><i class="bi bi-bag-check"></i><span>Purchase orders</span></a>
         <a th:href="@{/requests}" th:classappend="${activeCode == 'REQUESTS' ? 'active' : ''}"><i class="bi bi-file-earmark-plus"></i><span>Purchase requests</span></a>
