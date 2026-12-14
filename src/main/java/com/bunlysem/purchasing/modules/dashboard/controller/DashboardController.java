@@ -3,6 +3,7 @@ package com.bunlysem.purchasing.modules.dashboard.controller;
 import com.bunlysem.purchasing.modules.dashboard.service.DashboardService;
 import org.springframework.stereotype.Controller;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
@@ -13,7 +14,8 @@ public class DashboardController {
 
     public DashboardController(DashboardService dashboardService) { this.dashboardService = dashboardService; }
 
-    @GetMapping(value = "/dashboard/index", produces = MediaType.TEXT_HTML_VALUE)
+    @GetMapping(value = {"/dashboard", "/dashboard/index"}, produces = MediaType.TEXT_HTML_VALUE)
+    @PreAuthorize("@permissionService.hasPermission(authentication, 'DASHBOARD', 'VIEW')")
     String dashboard(Model model) {
         model.addAttribute("activeCode", "DASHBOARD");
         model.addAttribute("totals", dashboardService.totals());
@@ -25,8 +27,9 @@ public class DashboardController {
     }
 
     /** The same dashboard URL returns JSON when requested by the page's AJAX refresh. */
-    @GetMapping(value = "/dashboard/index", produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(value = {"/dashboard", "/dashboard/index"}, produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
+    @PreAuthorize("@permissionService.hasPermission(authentication, 'DASHBOARD', 'VIEW')")
     DashboardData dashboardData() {
         return new DashboardData(
             dashboardService.totals(),
