@@ -1,5 +1,5 @@
 -- Run against an existing purchasing_user schema to add the permission module.
--- Safe to run again. Fresh databases already get these objects from purchasing_schema.sql.
+-- Safe to run again. Fresh databases already get these objects from 1_purchasing_schema.sql.
 DECLARE
     table_count NUMBER;
     index_count NUMBER;
@@ -122,7 +122,7 @@ ON (t.user_id = s.user_id AND t.role_id = s.role_id)
 WHEN NOT MATCHED THEN INSERT (user_id, role_id, is_active) VALUES (s.user_id, s.role_id, 1);
 
 -- Repair rows seeded above when the tables were created without column defaults
--- (for example by Hibernate ddl-auto=update instead of purchasing_schema.sql).
+-- (for example by Hibernate ddl-auto=update instead of 1_purchasing_schema.sql).
 UPDATE module_types SET is_active = 1 WHERE is_active IS NULL;
 UPDATE modules SET is_active = 1 WHERE is_active IS NULL;
 UPDATE module_details SET is_active = 1 WHERE is_active IS NULL;

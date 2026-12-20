@@ -7,10 +7,10 @@ All scripts live in `ORACLE/` and are meant to be run from the repo root.
 
 | Script | Purpose | Run it when | Safe to re-run? |
 |---|---|---|---|
-| `purchasing_schema.sql` | Full schema: 18 tables, indexes, seed data (roles, payment methods, module/permission matrix, demo admin) | Fresh, empty schema | **No** — plain `INSERT`s (roles, modules, categories) fail on a second run |
-| `permission_migration.sql` | Adds `module_types`, `modules`, `module_details` + seeds the permission matrix (ADMIN gets full rights) | Existing database created before the permission feature | Yes — fully idempotent (guarded by `IF NOT EXISTS` / `NOT EXISTS` / `MERGE`) |
-| `blob_migration.sql` | Adds BLOB columns (`products.image_*`, `purchase_orders.*report*`) | Existing database created before image/PDF storage | Yes |
-| `demo_data.sql` | Idempotent demo admin (`admin` / `1`) via `MERGE` | Optional, any time | Yes |
+| `1_purchasing_schema.sql` | Full schema: 18 tables, indexes, seed data (roles, payment methods, module/permission matrix, demo admin) | Fresh, empty schema | **No** — plain `INSERT`s (roles, modules, categories) fail on a second run |
+| `3_permission_migration.sql` | Adds `module_types`, `modules`, `module_details` + seeds the permission matrix (ADMIN gets full rights) | Existing database created before the permission feature | Yes — fully idempotent (guarded by `IF NOT EXISTS` / `NOT EXISTS` / `MERGE`) |
+| `2_blob_migration.sql` | Adds BLOB columns (`products.image_*`, `purchase_orders.*report*`) | Existing database created before image/PDF storage | Yes |
+| `4_demo_data.sql` | Idempotent demo admin (`admin` / `1`) via `MERGE` | Optional, any time | Yes |
 | `Demo_Data/00_run_all.sql` (+ `01`–`08`) | Demo dataset (departments, users, suppliers, products, requests, orders, receipts, payments) | Optional demo load, after schema | Mostly yes (uses `MERGE`), but treat as one-shot |
 
 Connection strings used below:
@@ -46,18 +46,18 @@ Connection strings used below:
 3. Load the schema. The file starts with a `CREATE USER` prologue meant only for sysdba setup, so feed it to `purchasing_user` **from the `CREATE TABLE` line onwards**:
 
    ```powershell
-   Get-Content ORACLE\purchasing_schema.sql | Select-Object -Skip 16 |
+   Get-Content ORACLE\1_purchasing_schema.sql | Select-Object -Skip 16 |
      docker exec -i purchasing_oracle_db sqlplus purchasing_user/0000@//localhost:1521/FREEPDB1
    ```
 
-   (In `cmd.exe`: `more +16 ORACLE\purchasing_schema.sql | docker exec -i purchasing_oracle_db sqlplus purchasing_user/0000@//localhost:1521/FREEPDB1`)
+   (In `cmd.exe`: `more +16 ORACLE\1_purchasing_schema.sql | docker exec -i purchasing_oracle_db sqlplus purchasing_user/0000@//localhost:1521/FREEPDB1`)
 
    Expected tail of output: `Commit complete.` — the exact line counts are: 16 prologue lines, tables start at line 17 (`CREATE TABLE IF NOT EXISTS departments`). If the file changes, adjust `-Skip 16` so the first line fed to SQL*Plus is `CREATE TABLE IF NOT EXISTS departments ...`.
 
 4. (Optional) Load demo data:
 
    ```powershell
-   Get-Content ORACLE\demo_data.sql | docker exec -i purchasing_oracle_db sqlplus purchasing_user/0000@//localhost:1521/FREEPDB1
+   Get-Content ORACLE\4_demo_data.sql | docker exec -i purchasing_oracle_db sqlplus purchasing_user/0000@//localhost:1521/FREEPDB1
    ```
 
    Optional full demo dataset (requests/orders/receipts/payments):
@@ -95,13 +95,13 @@ Connection strings used below:
 2. Load the schema as `purchasing_user` (skip the same 16-line prologue):
 
    ```powershell
-   Get-Content ORACLE\purchasing_schema.sql | Select-Object -Skip 16 |
+   Get-Content ORACLE\1_purchasing_schema.sql | Select-Object -Skip 16 |
      sqlplus purchasing_user/0000@//localhost:1521/FREEPDB1
    ```
 
-   Or run interactively: `sqlplus purchasing_user/0000@//localhost:1521/FREEPDB1`, then `@ORACLE/purchasing_schema.sql` from the line `CREATE TABLE IF NOT EXISTS departments` onwards, then `EXIT`.
+   Or run interactively: `sqlplus purchasing_user/0000@//localhost:1521/FREEPDB1`, then `@ORACLE/1_purchasing_schema.sql` from the line `CREATE TABLE IF NOT EXISTS departments` onwards, then `EXIT`.
 
-3. (Optional) Load demo data with the same pattern (`@ORACLE/demo_data.sql`).
+3. (Optional) Load demo data with the same pattern (`@ORACLE/4_demo_data.sql`).
 
 4. Run the app against local Oracle:
 
@@ -115,12 +115,12 @@ Connection strings used below:
 
 ## Option C — Upgrade an existing database (most common)
 
-Your schema already has the business tables, but predates the permission feature (no `module_types` / `modules` / `module_details`) or the BLOB columns. You only need the migrations — **do not re-run `purchasing_schema.sql`**.
+Your schema already has the business tables, but predates the permission feature (no `module_types` / `modules` / `module_details`) or the BLOB columns. You only need the migrations — **do not re-run `1_purchasing_schema.sql`**.
 
 1. Apply the permission migration (adds the 3 tables + seeds the permission matrix; grants ADMIN all permissions on all 12 modules):
 
    ```powershell
-   Get-Content ORACLE\permission_migration.sql | sqlplus purchasing_user/0000@//localhost:1521/FREEPDB1
+   Get-Content ORACLE\3_permission_migration.sql | sqlplus purchasing_user/0000@//localhost:1521/FREEPDB1
    ```
 
    Safe to run again; it uses `user_tables`/`user_indexes` guards and `NOT EXISTS` / `MERGE` inserts.
@@ -128,7 +128,7 @@ Your schema already has the business tables, but predates the permission feature
 2. (Only if the DB also predates product images / PDF reports) apply the blob migration:
 
    ```powershell
-   Get-Content ORACLE\blob_migration.sql | sqlplus purchasing_user/0000@//localhost:1521/FREEPDB1
+   Get-Content ORACLE\2_blob_migration.sql | sqlplus purchasing_user/0000@//localhost:1521/FREEPDB1
    ```
 
 3. Restart the app. Existing users keep their roles; only roles listed in `module_details` can use each screen. **MANAGER and STAFF get no permissions automatically** — sign in as `admin` and grant permissions at **Settings → Permissions**.
@@ -145,20 +145,20 @@ WHERE table_name IN ('MODULE_TYPES','MODULES','MODULE_DETAILS') ORDER BY 1;
 SELECT (SELECT COUNT(*) FROM module_types) AS types,
        (SELECT COUNT(*) FROM modules)      AS modules,
        (SELECT COUNT(*) FROM module_details) AS grants_
-FROM dual;             -- expect 4, 12, 60 after permission_migration.sql
+FROM dual;             -- expect 4, 12, 60 after 3_permission_migration.sql
 SELECT u.username, r.name
 FROM user_roles ur JOIN users u ON u.id = ur.user_id JOIN roles r ON r.id = ur.role_id
 WHERE ur.is_active = 1;
 EXIT
 ```
 
-Expected after a fresh schema or `permission_migration.sql`: 3 tables, 4 module types, 12 modules, 60 admin permission rows, `admin` linked to `ADMIN`.
+Expected after a fresh schema or `3_permission_migration.sql`: 3 tables, 4 module types, 12 modules, 60 admin permission rows, `admin` linked to `ADMIN`.
 
 ## Notes and gotchas
 
-- **Fresh schema vs. existing DB:** `purchasing_schema.sql` is for empty schemas only. Its seed `INSERT`s are not idempotent. Migrations (`permission_migration.sql`, `blob_migration.sql`) are the rerunnable path.
-- **The prologue:** `purchasing_schema.sql` lines 1–16 contain `CREATE USER` / grants and are only meaningful as sysdba. Always skip them when running as `purchasing_user`.
-- **Admin password:** fresh schema and `demo_data.sql` both merge in the demo `admin` / `1` (BCrypt). Change it before any real deployment.
+- **Fresh schema vs. existing DB:** `1_purchasing_schema.sql` is for empty schemas only. Its seed `INSERT`s are not idempotent. Migrations (`3_permission_migration.sql`, `2_blob_migration.sql`) are the rerunnable path.
+- **The prologue:** `1_purchasing_schema.sql` lines 1–16 contain `CREATE USER` / grants and are only meaningful as sysdba. Always skip them when running as `purchasing_user`.
+- **Admin password:** fresh schema and `4_demo_data.sql` both merge in the demo `admin` / `1` (BCrypt). Change it before any real deployment.
 - **`ddl-auto`:** `application.yaml` currently uses `ddl-auto: update`, so Hibernate can create missing tables itself, but it will **not** insert the seed rows the permission system needs — the scripts are still required.
 - **ORA-01031 / insufficient privileges:** the user running the script lacks `CREATE TABLE`; re-run the grants from the sysdba session.
 - **ORA-01950 (no quota on USERS):** run `ALTER USER purchasing_user QUOTA UNLIMITED ON USERS;` as sysdba.

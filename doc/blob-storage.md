@@ -1,7 +1,7 @@
 # Product images and purchase order PDFs
 
-The database has 15 tables. New installations use `ORACLE/purchasing_schema.sql`.
-For an existing database, run `ORACLE/blob_migration.sql` as `purchasing_user`
+The database has 15 tables. New installations use `ORACLE/1_purchasing_schema.sql`.
+For an existing database, run `ORACLE/2_blob_migration.sql` as `purchasing_user`
 before starting the application (`ddl-auto: validate` checks the columns).
 Also run `ORACLE/remove_module_permission_tables.sql` once to remove the retired
 module permission tables.

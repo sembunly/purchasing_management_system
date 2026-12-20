@@ -1,5 +1,5 @@
 -- 04 - Products. Matched on SKU, safe to rerun.
--- Categories must already exist (seeded by ORACLE/purchasing_schema.sql / demo_data.sql).
+-- Categories must already exist (seeded by ORACLE/1_purchasing_schema.sql / 4_demo_data.sql).
 MERGE INTO products target
 USING (
     SELECT 'ELC-001' sku, 'Laptop Pro 14"' name, 'Computer Equipment' category, 'PCS' unit, '14-inch business laptop, 16GB RAM, 512GB SSD' description FROM dual UNION ALL

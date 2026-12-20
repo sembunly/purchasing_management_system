@@ -1,5 +1,5 @@
 -- Demo data loader for local development / demos.
--- Run AFTER ORACLE/purchasing_schema.sql and ORACLE/demo_data.sql.
+-- Run AFTER ORACLE/1_purchasing_schema.sql and ORACLE/4_demo_data.sql.
 -- Usage (SQL*Plus / SQLcl), connected as purchasing_user, from the repo root:
 --   @Demo_Data/00_run_all.sql
 -- Or run the numbered scripts in order: 01 ... 08.

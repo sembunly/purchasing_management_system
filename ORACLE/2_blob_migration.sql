@@ -1,5 +1,5 @@
 -- Run against an existing purchasing_user schema. Safe to run again.
--- Fresh databases already get these columns from purchasing_schema.sql.
+-- Fresh databases already get these columns from 1_purchasing_schema.sql.
 DECLARE
     column_count NUMBER;
     PROCEDURE add_if_missing(p_table_name VARCHAR2, p_column_name VARCHAR2, p_ddl VARCHAR2) IS

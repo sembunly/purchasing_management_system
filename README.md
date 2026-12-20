@@ -37,8 +37,8 @@ docker compose logs -f spring-app
 
 For a fresh database, initialize the schema and demo data using:
 
-- `ORACLE/purchasing_schema.sql`
-- `ORACLE/demo_data.sql`
+- `ORACLE/1_purchasing_schema.sql`
+- `ORACLE/4_demo_data.sql`
 
 See [Database Setup](doc/run-without-docker.md) for instructions.
 
