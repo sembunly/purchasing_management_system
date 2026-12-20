@@ -4,6 +4,7 @@ import com.bunlysem.purchasing.modules.category.model.Category;
 import com.bunlysem.purchasing.modules.category.repository.CategoryRepository;
 import com.bunlysem.purchasing.modules.category.service.CategoryService;
 import org.springframework.stereotype.Controller;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,6 +25,7 @@ public class CategoryController {
     }
 
     @GetMapping
+    @PreAuthorize("@permissionService.hasPermission(authentication,'CATEGORIES','VIEW')")
     String list(Model model) {
         model.addAttribute("activeCode", "CATEGORIES");
         model.addAttribute("categories", categories.findByIsActiveOrderByNameAsc(1));
@@ -31,28 +33,33 @@ public class CategoryController {
     }
 
     @GetMapping("/new")
+    @PreAuthorize("@permissionService.hasPermission(authentication,'CATEGORIES','CREATE')")
     String createForm(Model model) {
         return form(model, null);
     }
 
     @GetMapping("/{id}/edit")
+    @PreAuthorize("@permissionService.hasPermission(authentication,'CATEGORIES','EDIT')")
     String editForm(@PathVariable Long id, Model model) {
         return form(model, categoryService.get(id));
     }
 
     @PostMapping
+    @PreAuthorize("@permissionService.hasPermission(authentication,'CATEGORIES','CREATE')")
     String create(@RequestParam String name, @RequestParam(required = false) String description,
                   RedirectAttributes redirect, Model model) {
         return save(null, name, description, redirect, model);
     }
 
     @PostMapping("/{id}")
+    @PreAuthorize("@permissionService.hasPermission(authentication,'CATEGORIES','EDIT')")
     String update(@PathVariable Long id, @RequestParam String name, @RequestParam(required = false) String description,
                   RedirectAttributes redirect, Model model) {
         return save(id, name, description, redirect, model);
     }
 
     @PostMapping("/{id}/deactivate")
+    @PreAuthorize("@permissionService.hasPermission(authentication,'CATEGORIES','DELETE')")
     String deactivate(@PathVariable Long id, RedirectAttributes redirect) {
         try {
             categoryService.deactivate(id);

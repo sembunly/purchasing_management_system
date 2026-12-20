@@ -56,15 +56,18 @@ public class NavigationService {
             };
             groups.get(group).add(item);
         }
-        if (allowed.stream().anyMatch(item -> item.code().equals("REQUESTS")))
+        boolean canReport = authentication.getAuthorities().stream()
+            .map(org.springframework.security.core.GrantedAuthority::getAuthority)
+            .anyMatch(role -> "ROLE_ADMIN".equals(role) || "ROLE_MANAGER".equals(role));
+        if (canReport && allowed.stream().anyMatch(item -> item.code().equals("REQUESTS")))
             groups.get("Reports").add(new MenuItem("PURCHASING_REPORT", "Purchasing Report", "/reports/purchasing"));
-        if (allowed.stream().anyMatch(item -> item.code().equals("RECEIPTS")))
+        if (canReport && allowed.stream().anyMatch(item -> item.code().equals("RECEIPTS")))
             groups.get("Reports").add(new MenuItem("RECEIVING_REPORT", "Receiving Report", "/reports/receiving"));
-        if (allowed.stream().anyMatch(item -> item.code().equals("PAYMENTS")))
+        if (canReport && allowed.stream().anyMatch(item -> item.code().equals("PAYMENTS")))
             groups.get("Reports").add(new MenuItem("PAYMENT_REPORT", "Payment Report", "/reports/payments"));
-        if (allowed.stream().anyMatch(item -> item.code().equals("ORDERS")))
+        if (canReport && allowed.stream().anyMatch(item -> item.code().equals("ORDERS")))
             groups.get("Reports").add(new MenuItem("ORDERS_REPORT", "Order Report", "/reports/orders"));
-        if (allowed.stream().anyMatch(item -> item.code().equals("SUPPLIERS")))
+        if (canReport && allowed.stream().anyMatch(item -> item.code().equals("SUPPLIERS")))
             groups.get("Reports").add(new MenuItem("SUPPLIERS_REPORT", "Supplier Report", "/reports/suppliers"));
         return groups.entrySet().stream().filter(entry -> !entry.getValue().isEmpty())
             .map(entry -> new MenuGroup(entry.getKey(), entry.getValue())).toList();

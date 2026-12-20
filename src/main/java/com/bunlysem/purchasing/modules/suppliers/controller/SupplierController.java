@@ -4,6 +4,7 @@ import com.bunlysem.purchasing.modules.suppliers.model.Supplier;
 import com.bunlysem.purchasing.modules.suppliers.repository.SupplierRepository;
 import com.bunlysem.purchasing.modules.suppliers.service.SupplierService;
 import org.springframework.stereotype.Controller;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -20,6 +21,7 @@ public class SupplierController {
     }
 
     @GetMapping
+    @PreAuthorize("@permissionService.hasPermission(authentication,'SUPPLIERS','VIEW')")
     String list(@RequestParam(defaultValue = "") String search, Model model) {
         model.addAttribute("activeCode", "SUPPLIERS");
         model.addAttribute("search", search);
@@ -27,28 +29,28 @@ public class SupplierController {
         return "suppliers/index";
     }
 
-    @GetMapping("/new") String createForm(Model model) { return form(model, new Supplier()); }
-    @GetMapping("/{id}") String details(@PathVariable Long id, Model model) {
+    @GetMapping("/new") @PreAuthorize("@permissionService.hasPermission(authentication,'SUPPLIERS','CREATE')") String createForm(Model model) { return form(model, new Supplier()); }
+    @GetMapping("/{id}") @PreAuthorize("@permissionService.hasPermission(authentication,'SUPPLIERS','VIEW')") String details(@PathVariable Long id, Model model) {
         model.addAttribute("activeCode", "SUPPLIERS");
         model.addAttribute("supplier", supplierService.get(id));
         return "suppliers/details";
     }
-    @GetMapping("/{id}/edit") String editForm(@PathVariable Long id, Model model) {
+    @GetMapping("/{id}/edit") @PreAuthorize("@permissionService.hasPermission(authentication,'SUPPLIERS','EDIT')") String editForm(@PathVariable Long id, Model model) {
         return form(model, supplierService.get(id));
     }
 
-    @PostMapping String create(@RequestParam String name, @RequestParam(required=false) String contactName,
+    @PostMapping @PreAuthorize("@permissionService.hasPermission(authentication,'SUPPLIERS','CREATE')") String create(@RequestParam String name, @RequestParam(required=false) String contactName,
             @RequestParam(required=false) String phone, @RequestParam(required=false) String email,
             @RequestParam(required=false) String address, RedirectAttributes redirect, Model model) {
         return save(null, name, contactName, phone, email, address, redirect, model);
     }
-    @PostMapping("/{id}") String update(@PathVariable Long id, @RequestParam String name,
+    @PostMapping("/{id}") @PreAuthorize("@permissionService.hasPermission(authentication,'SUPPLIERS','EDIT')") String update(@PathVariable Long id, @RequestParam String name,
             @RequestParam(required=false) String contactName, @RequestParam(required=false) String phone,
             @RequestParam(required=false) String email, @RequestParam(required=false) String address,
             RedirectAttributes redirect, Model model) {
         return save(id, name, contactName, phone, email, address, redirect, model);
     }
-    @PostMapping("/{id}/deactivate") String deactivate(@PathVariable Long id, RedirectAttributes redirect) {
+    @PostMapping("/{id}/deactivate") @PreAuthorize("@permissionService.hasPermission(authentication,'SUPPLIERS','DELETE')") String deactivate(@PathVariable Long id, RedirectAttributes redirect) {
         supplierService.deactivate(id);
         redirect.addFlashAttribute("success", "Supplier deactivated.");
         return "redirect:/suppliers";

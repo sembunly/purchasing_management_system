@@ -305,6 +305,46 @@ INSERT INTO module_details(role_id,module_id,action_code,is_allowed)
  UNION ALL SELECT 'EDIT' FROM dual UNION ALL SELECT 'DELETE' FROM dual
  UNION ALL SELECT 'APPROVE' FROM dual) a WHERE r.name='ADMIN';
 
+-- MANAGER (purchasing approvals) and STAFF (purchasing operations) default permissions.
+-- Rows are only added when missing, so reruns keep any later changes made in the UI.
+-- STAFF has no Master Data, Payments or Reports access
+-- (PRODUCTS, SUPPLIERS, CATEGORIES, DEPARTMENTS, PAYMENTS, PAYMENT_METHODS).
+INSERT INTO module_details (role_id, module_id, action_code, is_allowed, is_active)
+SELECT r.id, m.id, s.action_code, 1, 1
+FROM (
+    SELECT 'MANAGER' role_name, 'DASHBOARD' module_code, 'VIEW' action_code FROM dual UNION ALL
+    SELECT 'MANAGER', 'REQUESTS', 'VIEW' FROM dual UNION ALL
+    SELECT 'MANAGER', 'REQUESTS', 'CREATE' FROM dual UNION ALL
+    SELECT 'MANAGER', 'REQUESTS', 'EDIT' FROM dual UNION ALL
+    SELECT 'MANAGER', 'REQUESTS', 'APPROVE' FROM dual UNION ALL
+    SELECT 'MANAGER', 'ORDERS', 'VIEW' FROM dual UNION ALL
+    SELECT 'MANAGER', 'ORDERS', 'CREATE' FROM dual UNION ALL
+    SELECT 'MANAGER', 'ORDERS', 'EDIT' FROM dual UNION ALL
+    SELECT 'MANAGER', 'RECEIPTS', 'VIEW' FROM dual UNION ALL
+    SELECT 'MANAGER', 'PAYMENTS', 'VIEW' FROM dual UNION ALL
+    SELECT 'MANAGER', 'PAYMENT_METHODS', 'VIEW' FROM dual UNION ALL
+    SELECT 'MANAGER', 'PRODUCTS', 'VIEW' FROM dual UNION ALL
+    SELECT 'MANAGER', 'SUPPLIERS', 'VIEW' FROM dual UNION ALL
+    SELECT 'MANAGER', 'CATEGORIES', 'VIEW' FROM dual UNION ALL
+    SELECT 'MANAGER', 'DEPARTMENTS', 'VIEW' FROM dual UNION ALL
+    SELECT 'STAFF' role_name, 'DASHBOARD' module_code, 'VIEW' action_code FROM dual UNION ALL
+    SELECT 'STAFF', 'REQUESTS', 'VIEW' FROM dual UNION ALL
+    SELECT 'STAFF', 'REQUESTS', 'CREATE' FROM dual UNION ALL
+    SELECT 'STAFF', 'REQUESTS', 'EDIT' FROM dual UNION ALL
+    SELECT 'STAFF', 'ORDERS', 'VIEW' FROM dual UNION ALL
+    SELECT 'STAFF', 'ORDERS', 'CREATE' FROM dual UNION ALL
+    SELECT 'STAFF', 'ORDERS', 'EDIT' FROM dual UNION ALL
+    SELECT 'STAFF', 'RECEIPTS', 'VIEW' FROM dual UNION ALL
+    SELECT 'STAFF', 'RECEIPTS', 'CREATE' FROM dual UNION ALL
+    SELECT 'STAFF', 'RECEIPTS', 'EDIT' FROM dual
+) s
+JOIN roles r ON r.name = s.role_name
+JOIN modules m ON m.code = s.module_code
+WHERE NOT EXISTS (
+    SELECT 1 FROM module_details md
+    WHERE md.role_id = r.id AND md.module_id = m.id AND md.action_code = s.action_code
+);
+
 -- Local demo administrator. Password is BCrypt for the demo password: 1.
 MERGE INTO users target
 USING (SELECT 'admin' username,

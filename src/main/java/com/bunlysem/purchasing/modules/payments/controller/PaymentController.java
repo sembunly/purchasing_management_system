@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -15,9 +16,9 @@ public class PaymentController {
     public PaymentController(JdbcTemplate jdbc){this.jdbc=jdbc;}
     public record OrderChoice(Long id,String number,String supplier,BigDecimal total,BigDecimal paid,BigDecimal remaining){}
     public record MethodChoice(Long id,String name){}
-    @GetMapping String list(Model model){model.addAttribute("activeCode","PAYMENTS");model.addAttribute("payments",jdbc.queryForList("select p.id,p.payment_no,p.purchase_order_id,po.order_no,m.name method,p.amount,p.payment_date,p.reference_no from payments p join purchase_orders po on po.id=p.purchase_order_id join payment_methods m on m.id=p.payment_method_id where p.is_active=1 order by p.payment_date desc"));return "payments/index";}
-    @GetMapping("/new") String form(Model model){model.addAttribute("activeCode","PAYMENTS");model.addAttribute("orders",jdbc.query("select po.id,po.order_no,s.name,coalesce((select sum(d.quantity*d.unit_price) from purchase_order_details d where d.purchase_order_id=po.id and d.is_active=1),0) total,coalesce((select sum(p.amount) from payments p where p.purchase_order_id=po.id and p.is_active=1),0) paid from purchase_orders po join suppliers s on s.id=po.supplier_id where po.is_active=1 and po.status<>'CANCELLED' and coalesce((select sum(d.quantity*d.unit_price) from purchase_order_details d where d.purchase_order_id=po.id and d.is_active=1),0)>coalesce((select sum(p.amount) from payments p where p.purchase_order_id=po.id and p.is_active=1),0) order by po.order_date desc",(rs,n)->{BigDecimal t=rs.getBigDecimal(4),p=rs.getBigDecimal(5);return new OrderChoice(rs.getLong(1),rs.getString(2),rs.getString(3),t,p,t.subtract(p));}));model.addAttribute("methods",jdbc.query("select id,name from payment_methods where is_active=1 order by name",(rs,n)->new MethodChoice(rs.getLong(1),rs.getString(2))));return "payments/form";}
-    @PostMapping String create(@RequestParam Long orderId,@RequestParam Long methodId,@RequestParam BigDecimal amount,@RequestParam(required=false) String referenceNo,@RequestParam(required=false) String notes,Authentication auth,RedirectAttributes redirect){
+    @GetMapping @PreAuthorize("@permissionService.hasPermission(authentication,'PAYMENTS','VIEW')") String list(Model model){model.addAttribute("activeCode","PAYMENTS");model.addAttribute("payments",jdbc.queryForList("select p.id,p.payment_no,p.purchase_order_id,po.order_no,m.name method,p.amount,p.payment_date,p.reference_no from payments p join purchase_orders po on po.id=p.purchase_order_id join payment_methods m on m.id=p.payment_method_id where p.is_active=1 order by p.payment_date desc"));return "payments/index";}
+    @GetMapping("/new") @PreAuthorize("@permissionService.hasPermission(authentication,'PAYMENTS','CREATE')") String form(Model model){model.addAttribute("activeCode","PAYMENTS");model.addAttribute("orders",jdbc.query("select po.id,po.order_no,s.name,coalesce((select sum(d.quantity*d.unit_price) from purchase_order_details d where d.purchase_order_id=po.id and d.is_active=1),0) total,coalesce((select sum(p.amount) from payments p where p.purchase_order_id=po.id and p.is_active=1),0) paid from purchase_orders po join suppliers s on s.id=po.supplier_id where po.is_active=1 and po.status<>'CANCELLED' and coalesce((select sum(d.quantity*d.unit_price) from purchase_order_details d where d.purchase_order_id=po.id and d.is_active=1),0)>coalesce((select sum(p.amount) from payments p where p.purchase_order_id=po.id and p.is_active=1),0) order by po.order_date desc",(rs,n)->{BigDecimal t=rs.getBigDecimal(4),p=rs.getBigDecimal(5);return new OrderChoice(rs.getLong(1),rs.getString(2),rs.getString(3),t,p,t.subtract(p));}));model.addAttribute("methods",jdbc.query("select id,name from payment_methods where is_active=1 order by name",(rs,n)->new MethodChoice(rs.getLong(1),rs.getString(2))));return "payments/form";}
+    @PostMapping @PreAuthorize("@permissionService.hasPermission(authentication,'PAYMENTS','CREATE')") String create(@RequestParam Long orderId,@RequestParam Long methodId,@RequestParam BigDecimal amount,@RequestParam(required=false) String referenceNo,@RequestParam(required=false) String notes,Authentication auth,RedirectAttributes redirect){
         if(amount==null||amount.signum()<=0){redirect.addFlashAttribute("error","Payment amount must be greater than zero.");return "redirect:/payments/new";}
         try {
             Integer validOrder=jdbc.queryForObject("select count(*) from purchase_orders where id=? and is_active=1 and status<>'CANCELLED'",Integer.class,orderId);
@@ -32,7 +33,7 @@ public class PaymentController {
         } catch(IllegalArgumentException ex){redirect.addFlashAttribute("error",ex.getMessage());return "redirect:/payments/new";}
         return "redirect:/payments";
     }
-    @GetMapping("/order/{id}") String orderHistory(@PathVariable Long id,Model model){
+    @GetMapping("/order/{id}") @PreAuthorize("@permissionService.hasPermission(authentication,'PAYMENTS','VIEW')") String orderHistory(@PathVariable Long id,Model model){
         Map<String,Object> order=jdbc.queryForMap("select po.id,po.order_no,s.name supplier from purchase_orders po join suppliers s on s.id=po.supplier_id where po.id=? and po.is_active=1",id);
         BigDecimal total=jdbc.queryForObject("select coalesce(sum(quantity*unit_price),0) from purchase_order_details where purchase_order_id=? and is_active=1",BigDecimal.class,id);
         BigDecimal paid=jdbc.queryForObject("select coalesce(sum(amount),0) from payments where purchase_order_id=? and is_active=1",BigDecimal.class,id);

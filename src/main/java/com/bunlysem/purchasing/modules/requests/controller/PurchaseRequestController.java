@@ -6,6 +6,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -37,13 +38,13 @@ public class PurchaseRequestController {
     }
     @GetMapping("/{id}/edit") @PreAuthorize("@permissionService.hasPermission(authentication,'REQUESTS','EDIT')") String editForm(@PathVariable Long id, Model model) { return form(model,header(id)); }
 
-    @PostMapping @PreAuthorize("@permissionService.hasPermission(authentication,'REQUESTS','CREATE')") String create(@RequestParam Long departmentId, @RequestParam String status,
+    @PostMapping @Transactional @PreAuthorize("@permissionService.hasPermission(authentication,'REQUESTS','CREATE')") String create(@RequestParam Long departmentId, @RequestParam String status,
         @RequestParam(required=false) String notes, @RequestParam(required=false) List<Long> productIds,
         @RequestParam(required=false) List<BigDecimal> quantities, @RequestParam(required=false) List<BigDecimal> prices,
         Authentication auth, Model model, RedirectAttributes redirect) {
         return save(null,departmentId,status,notes,productIds,quantities,prices,auth,model,redirect);
     }
-    @PostMapping("/{id}") @PreAuthorize("@permissionService.hasPermission(authentication,'REQUESTS','EDIT')") String update(@PathVariable Long id,@RequestParam Long departmentId,@RequestParam String status,
+    @PostMapping("/{id}") @Transactional @PreAuthorize("@permissionService.hasPermission(authentication,'REQUESTS','EDIT')") String update(@PathVariable Long id,@RequestParam Long departmentId,@RequestParam String status,
         @RequestParam(required=false) String notes,@RequestParam(required=false) List<Long> productIds,
         @RequestParam(required=false) List<BigDecimal> quantities,@RequestParam(required=false) List<BigDecimal> prices,
         Authentication auth,Model model,RedirectAttributes redirect) {
@@ -71,7 +72,7 @@ public class PurchaseRequestController {
                 Map<String,Object> old=header(id);
                 if(!List.of("DRAFT","PENDING").contains(old.get("status"))) throw new IllegalArgumentException("Only DRAFT or PENDING requests can be edited.");
                 jdbc.update("update purchase_requests set department_id=?,status=?,notes=? where id=? and is_active=1",departmentId,status,notes,id);
-                jdbc.update("update purchase_request_details set is_active=0 where purchase_request_id=?",id);
+                jdbc.update("delete from purchase_request_details where purchase_request_id=?",id);
             }
             for(int i=0;i<pids.size();i++) jdbc.update("insert into purchase_request_details(purchase_request_id,product_id,quantity,estimated_unit_price,is_active) values(?,?,?,?,1)",requestId,pids.get(i),qtys.get(i),prices.get(i));
             redirect.addFlashAttribute("success","Purchase request saved."); return "redirect:/requests";
