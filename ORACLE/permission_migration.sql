@@ -121,4 +121,11 @@ USING (SELECT u.id user_id, r.id role_id
 ON (t.user_id = s.user_id AND t.role_id = s.role_id)
 WHEN NOT MATCHED THEN INSERT (user_id, role_id, is_active) VALUES (s.user_id, s.role_id, 1);
 
+-- Repair rows seeded above when the tables were created without column defaults
+-- (for example by Hibernate ddl-auto=update instead of purchasing_schema.sql).
+UPDATE module_types SET is_active = 1 WHERE is_active IS NULL;
+UPDATE modules SET is_active = 1 WHERE is_active IS NULL;
+UPDATE module_details SET is_active = 1 WHERE is_active IS NULL;
+UPDATE module_details SET is_allowed = 0 WHERE is_allowed IS NULL;
+
 COMMIT;

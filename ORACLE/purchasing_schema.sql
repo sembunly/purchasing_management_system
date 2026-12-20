@@ -269,6 +269,7 @@ INSERT INTO roles(name,description) VALUES('STAFF','Purchasing operations');
 INSERT INTO payment_methods(code,name) VALUES('CASH','Cash');
 INSERT INTO payment_methods(code,name) VALUES('BANK','Bank Transfer');
 INSERT INTO payment_methods(code,name) VALUES('KHQR','KHQR');
+INSERT INTO payment_methods(code,name) VALUES('COD','Cash on Delivery');
 INSERT INTO module_types(code,name,sort_order) VALUES('MAIN','Main',1);
 INSERT INTO module_types(code,name,sort_order) VALUES('PURCHASING','Purchasing',2);
 INSERT INTO module_types(code,name,sort_order) VALUES('MASTER','Master Data',3);

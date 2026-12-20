@@ -25,30 +25,26 @@ VALUES (source.receipt_no,
 
 MERGE INTO goods_receipt_details target
 USING (
-    SELECT 'GR-2026-0001' receipt_no, 'PO-2026-0002' order_no, 'PRN-001' sku, 12 quantity_received FROM dual UNION ALL
-    SELECT 'GR-2026-0001', 'PO-2026-0002', 'PRN-002', 6 FROM dual UNION ALL
-    SELECT 'GR-2026-0002', 'PO-2026-0003', 'CLN-001', 10 FROM dual UNION ALL
-    SELECT 'GR-2026-0002', 'PO-2026-0003', 'MED-001', 1 FROM dual
+    SELECT gr.id goods_receipt_id, po.id purchase_order_id, pod.id purchase_order_detail_id,
+           s.quantity_received
+    FROM (
+        SELECT 'GR-2026-0001' receipt_no, 'PO-2026-0002' order_no, 'PRN-001' sku, 12 quantity_received FROM dual UNION ALL
+        SELECT 'GR-2026-0001', 'PO-2026-0002', 'PRN-002', 6 FROM dual UNION ALL
+        SELECT 'GR-2026-0002', 'PO-2026-0003', 'CLN-001', 10 FROM dual UNION ALL
+        SELECT 'GR-2026-0002', 'PO-2026-0003', 'MED-001', 1 FROM dual
+    ) s
+    JOIN goods_receipts gr ON gr.receipt_no = s.receipt_no
+    JOIN purchase_orders po ON po.order_no = s.order_no
+    JOIN purchase_order_details pod ON pod.purchase_order_id = po.id
+    JOIN products p ON p.id = pod.product_id AND p.sku = s.sku
 ) source
-ON (target.goods_receipt_id = (SELECT id FROM goods_receipts WHERE receipt_no = source.receipt_no)
-    AND target.purchase_order_detail_id = (
-        SELECT pod.id
-        FROM purchase_order_details pod
-        JOIN purchase_orders po ON po.id = pod.purchase_order_id
-        JOIN products p ON p.id = pod.product_id
-        WHERE po.order_no = source.order_no AND p.sku = source.sku))
+ON (target.goods_receipt_id = source.goods_receipt_id
+    AND target.purchase_order_detail_id = source.purchase_order_detail_id)
 WHEN MATCHED THEN UPDATE SET
     target.quantity_received = source.quantity_received,
     target.is_active = 1
 WHEN NOT MATCHED THEN INSERT (goods_receipt_id, purchase_order_id, purchase_order_detail_id, quantity_received, is_active)
-VALUES (
-    (SELECT id FROM goods_receipts WHERE receipt_no = source.receipt_no),
-    (SELECT id FROM purchase_orders WHERE order_no = source.order_no),
-    (SELECT pod.id
-     FROM purchase_order_details pod
-     JOIN purchase_orders po ON po.id = pod.purchase_order_id
-     JOIN products p ON p.id = pod.product_id
-     WHERE po.order_no = source.order_no AND p.sku = source.sku),
-    source.quantity_received, 1);
+VALUES (source.goods_receipt_id, source.purchase_order_id, source.purchase_order_detail_id,
+        source.quantity_received, 1);
 
 COMMIT;
