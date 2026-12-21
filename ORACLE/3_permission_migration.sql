@@ -122,8 +122,6 @@ SELECT r.id, m.id, s.action_code, 1, 1
 FROM (
     SELECT 'MANAGER' role_name, 'DASHBOARD' module_code, 'VIEW' action_code FROM dual UNION ALL
     SELECT 'MANAGER', 'REQUESTS', 'VIEW' FROM dual UNION ALL
-    SELECT 'MANAGER', 'REQUESTS', 'CREATE' FROM dual UNION ALL
-    SELECT 'MANAGER', 'REQUESTS', 'EDIT' FROM dual UNION ALL
     SELECT 'MANAGER', 'REQUESTS', 'APPROVE' FROM dual UNION ALL
     SELECT 'MANAGER', 'ORDERS', 'VIEW' FROM dual UNION ALL
     SELECT 'MANAGER', 'ORDERS', 'CREATE' FROM dual UNION ALL
@@ -152,6 +150,12 @@ WHERE NOT EXISTS (
     SELECT 1 FROM module_details md
     WHERE md.role_id = r.id AND md.module_id = m.id AND md.action_code = s.action_code
 );
+
+-- Ensure MANAGER cannot create, edit or delete requests on databases that previously had wider permissions.
+DELETE FROM module_details
+WHERE action_code IN ('CREATE','EDIT','DELETE')
+  AND role_id = (SELECT id FROM roles WHERE name = 'MANAGER')
+  AND module_id = (SELECT id FROM modules WHERE code = 'REQUESTS');
 
 -- Link the seeded admin account to the ADMIN role (password unchanged).
 MERGE INTO user_roles t

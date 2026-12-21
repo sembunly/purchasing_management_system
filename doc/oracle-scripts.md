@@ -7,21 +7,21 @@ All scripts live in `ORACLE/` and are meant to be run from the repo root.
 
 | Script | Purpose | Run it when | Safe to re-run? |
 |---|---|---|---|
-| `1_purchasing_schema.sql` | Full schema: 18 tables, indexes, seed data (roles, payment methods, module/permission matrix, demo admin) | Fresh, empty schema | **No** — plain `INSERT`s (roles, modules, categories) fail on a second run |
-| `3_permission_migration.sql` | Adds `module_types`, `modules`, `module_details` + seeds the permission matrix (ADMIN gets full rights) | Existing database created before the permission feature | Yes — fully idempotent (guarded by `IF NOT EXISTS` / `NOT EXISTS` / `MERGE`) |
+| `1_purchasing_schema.sql` | Full schema: 18 tables, indexes, seed data (roles, payment methods, module/permission matrix, demo admin) | Fresh, empty schema | **No** â€” plain `INSERT`s (roles, modules, categories) fail on a second run |
+| `3_permission_migration.sql` | Adds `module_types`, `modules`, `module_details` + seeds the permission matrix (ADMIN gets full rights) | Existing database created before the permission feature | Yes â€” fully idempotent (guarded by `IF NOT EXISTS` / `NOT EXISTS` / `MERGE`) |
 | `2_blob_migration.sql` | Adds BLOB columns (`products.image_*`, `purchase_orders.*report*`) | Existing database created before image/PDF storage | Yes |
 | `4_demo_data.sql` | Idempotent demo admin (`admin` / `1`) via `MERGE` | Optional, any time | Yes |
-| `Demo_Data/00_run_all.sql` (+ `01`–`08`) | Demo dataset (departments, users, suppliers, products, requests, orders, receipts, payments) | Optional demo load, after schema | Mostly yes (uses `MERGE`), but treat as one-shot |
+| `Demo_Data/00_run_all.sql` (+ `01`â€“`08`) | Demo dataset (departments, users, suppliers, products, requests, orders, receipts, payments) | Optional demo load, after schema | Mostly yes (uses `MERGE`), but treat as one-shot |
 
 Connection strings used below:
 
 - **Docker** (default `compose.yaml`): host port **1522**, service `FREEPDB1`
 - **Local Oracle install**: host port **1521**, service `FREEPDB1`
-- App user: `purchasing_user` / `0000` (local development only — never production)
+- App user: `purchasing_user` / `0000` (local development only â€” never production)
 
 ---
 
-## Option A — Fresh database with Docker
+## Option A â€” Fresh database with Docker
 
 1. Start the database:
 
@@ -52,7 +52,7 @@ Connection strings used below:
 
    (In `cmd.exe`: `more +16 ORACLE\1_purchasing_schema.sql | docker exec -i purchasing_oracle_db sqlplus purchasing_user/0000@//localhost:1521/FREEPDB1`)
 
-   Expected tail of output: `Commit complete.` — the exact line counts are: 16 prologue lines, tables start at line 17 (`CREATE TABLE IF NOT EXISTS departments`). If the file changes, adjust `-Skip 16` so the first line fed to SQL*Plus is `CREATE TABLE IF NOT EXISTS departments ...`.
+   Expected tail of output: `Commit complete.` â€” the exact line counts are: 16 prologue lines, tables start at line 17 (`CREATE TABLE IF NOT EXISTS departments`). If the file changes, adjust `-Skip 16` so the first line fed to SQL*Plus is `CREATE TABLE IF NOT EXISTS departments ...`.
 
 4. (Optional) Load demo data:
 
@@ -76,7 +76,7 @@ Connection strings used below:
 
 5. Point the app at Docker (default in `application.yaml`) and start it. Sign in at <http://localhost:8080/login> with `admin` / `1`.
 
-## Option B — Fresh database on a local Oracle install
+## Option B â€” Fresh database on a local Oracle install
 
 1. Create the user as above, but in SQL*Plus on the host, connecting as SYSDBA:
 
@@ -113,9 +113,9 @@ Connection strings used below:
    .\mvnw.cmd spring-boot:run
    ```
 
-## Option C — Upgrade an existing database (most common)
+## Option C â€” Upgrade an existing database (most common)
 
-Your schema already has the business tables, but predates the permission feature (no `module_types` / `modules` / `module_details`) or the BLOB columns. You only need the migrations — **do not re-run `1_purchasing_schema.sql`**.
+Your schema already has the business tables, but predates the permission feature (no `module_types` / `modules` / `module_details`) or the BLOB columns. You only need the migrations â€” **do not re-run `1_purchasing_schema.sql`**.
 
 1. Apply the permission migration (adds the 3 tables + seeds the permission matrix; grants ADMIN all permissions on all 12 modules):
 
@@ -131,7 +131,7 @@ Your schema already has the business tables, but predates the permission feature
    Get-Content ORACLE\2_blob_migration.sql | sqlplus purchasing_user/0000@//localhost:1521/FREEPDB1
    ```
 
-3. Restart the app. Existing users keep their roles; only roles listed in `module_details` can use each screen. **MANAGER and STAFF get no permissions automatically** — sign in as `admin` and grant permissions at **Settings → Permissions**.
+3. Restart the app. Existing users keep their roles; only roles listed in `module_details` can use each screen. **MANAGER and STAFF get no permissions automatically** â€” sign in as `admin` and grant permissions at **Settings â†’ Permissions**.
 
 ## Verify
 
@@ -157,9 +157,9 @@ Expected after a fresh schema or `3_permission_migration.sql`: 3 tables, 4 modul
 ## Notes and gotchas
 
 - **Fresh schema vs. existing DB:** `1_purchasing_schema.sql` is for empty schemas only. Its seed `INSERT`s are not idempotent. Migrations (`3_permission_migration.sql`, `2_blob_migration.sql`) are the rerunnable path.
-- **The prologue:** `1_purchasing_schema.sql` lines 1–16 contain `CREATE USER` / grants and are only meaningful as sysdba. Always skip them when running as `purchasing_user`.
+- **The prologue:** `1_purchasing_schema.sql` lines 1â€“16 contain `CREATE USER` / grants and are only meaningful as sysdba. Always skip them when running as `purchasing_user`.
 - **Admin password:** fresh schema and `4_demo_data.sql` both merge in the demo `admin` / `1` (BCrypt). Change it before any real deployment.
-- **`ddl-auto`:** `application.yaml` currently uses `ddl-auto: update`, so Hibernate can create missing tables itself, but it will **not** insert the seed rows the permission system needs — the scripts are still required.
+- **`ddl-auto`:** `application.yaml` currently uses `ddl-auto: update`, so Hibernate can create missing tables itself, but it will **not** insert the seed rows the permission system needs â€” the scripts are still required.
 - **ORA-01031 / insufficient privileges:** the user running the script lacks `CREATE TABLE`; re-run the grants from the sysdba session.
 - **ORA-01950 (no quota on USERS):** run `ALTER USER purchasing_user QUOTA UNLIMITED ON USERS;` as sysdba.
-- **Port confusion:** Docker maps host `1522` → container `1521`; a local Oracle install listens on `1521`. The app defaults to `1522` (Docker); override with `SPRING_DATASOURCE_URL` for local.
+- **Port confusion:** Docker maps host `1522` â†’ container `1521`; a local Oracle install listens on `1521`. The app defaults to `1522` (Docker); override with `SPRING_DATASOURCE_URL` for local.

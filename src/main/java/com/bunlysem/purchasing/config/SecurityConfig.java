@@ -25,7 +25,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/requests/*/approve", "/requests/*/reject")
                     .hasAnyRole("ADMIN", "MANAGER")
                 .anyRequest().authenticated())
-            .exceptionHandling(errors -> errors.accessDeniedPage("/access-denied"))
+            .exceptionHandling(errors -> errors.accessDeniedHandler((request, response, accessDeniedException) -> response.sendRedirect("/access-denied")))
             .formLogin(form -> form
                 .loginPage("/login")
                 .loginProcessingUrl("/login")
