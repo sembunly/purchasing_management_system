@@ -25,7 +25,7 @@ The seeded demo account (`ORACLE/setup_and_seed.sql`) is:
 
 | Page | URL | Required permission |
 |---|---|---|
-| Login | `/login` | public |
+| Login | `/auth/login` | public |
 | Dashboard | `/` or `/dashboard` | `DASHBOARD` VIEW |
 | Purchasing report | `/reports/purchasing` | `REQUESTS` VIEW |
 | Receiving report | `/reports/receiving` | `RECEIPTS` VIEW |

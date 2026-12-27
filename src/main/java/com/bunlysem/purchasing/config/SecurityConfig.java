@@ -16,36 +16,39 @@ import org.springframework.http.HttpMethod;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    private final NavigationService navigationService;
+
+    public SecurityConfig(NavigationService navigationService) {
+        this.navigationService = navigationService;
+    }
+
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, NavigationService navigationService) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/css/**", "/js/**", "/fonts/**").permitAll()
-                .requestMatchers("/login", "/signup", "/access-denied").permitAll()
+                .requestMatchers("/auth/login", "/login", "/signup", "/access-denied").permitAll()
                 .requestMatchers(HttpMethod.POST, "/requests/*/approve", "/requests/*/reject")
                     .hasAnyRole("ADMIN", "MANAGER")
                 .anyRequest().authenticated())
             .exceptionHandling(errors -> errors.accessDeniedPage("/access-denied"))
             .formLogin(form -> form
-                .loginPage("/login")
-                .loginProcessingUrl("/login")
-                .successHandler((request, response, authentication) -> {
-                    String destination = navigationService.groups(authentication).stream()
+                .loginPage("/auth/login")
+                .loginProcessingUrl("/auth/login")
+                .successHandler((request, response, authentication) ->
+                    response.sendRedirect(request.getContextPath() + navigationService.groups(authentication).stream()
                         .flatMap(group -> group.items().stream())
                         .map(NavigationService.MenuItem::path)
-                        .filter(path -> path != null && !path.isBlank())
                         .findFirst()
-                        .orElse("/access-denied");
-                    response.sendRedirect(request.getContextPath() + destination);
-                })
-                .failureUrl("/login?error=true")
+                        .orElse("/access-denied")))
+                .failureUrl("/auth/login?error=true")
                 .permitAll())
             .logout(logout -> logout
                 .logoutUrl("/logout")
                 .invalidateHttpSession(true)
                 .clearAuthentication(true)
                 .deleteCookies("JSESSIONID")
-                .logoutSuccessUrl("/login")
+                .logoutSuccessUrl("/auth/login")
                 .permitAll());
         return http.build();
     }

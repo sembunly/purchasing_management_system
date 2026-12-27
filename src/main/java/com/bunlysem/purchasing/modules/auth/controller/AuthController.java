@@ -20,7 +20,7 @@ public class AuthController {
         this.registration = registration;
     }
 
-    @GetMapping("/login")
+    @GetMapping({"/auth/login", "/login"})
     String login() {
         return "auth/login";
     }
@@ -53,7 +53,7 @@ public class AuthController {
         }
 
         redirect.addFlashAttribute("registeredUsername", form.getUsername().trim());
-        return "redirect:/login?registered=true";
+        return "redirect:/auth/login?registered=true";
     }
 
     @GetMapping("/access-denied")
