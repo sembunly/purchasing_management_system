@@ -50,6 +50,13 @@ document.addEventListener("DOMContentLoaded", () => {
         const form = document.createElement("form");
         form.method = "post";
         form.action = currentUser.dataset.logoutUrl || "/logout";
+        if (currentUser.dataset.csrfToken && currentUser.dataset.csrfParameter) {
+          const csrf = document.createElement("input");
+          csrf.type = "hidden";
+          csrf.name = currentUser.dataset.csrfParameter;
+          csrf.value = currentUser.dataset.csrfToken;
+          form.append(csrf);
+        }
         const signOut = document.createElement("button");
         signOut.type = "submit";
         signOut.className = "dropdown-item";
