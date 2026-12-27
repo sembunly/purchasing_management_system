@@ -4,6 +4,9 @@
 
 -- Temporarily disable foreign keys so parent tables can also be truncated.
 ALTER TABLE users DISABLE CONSTRAINT fk_users_department;
+ALTER TABLE modules DISABLE CONSTRAINT fk_modules_type;
+ALTER TABLE module_details DISABLE CONSTRAINT fk_module_details_role;
+ALTER TABLE module_details DISABLE CONSTRAINT fk_module_details_module;
 ALTER TABLE user_roles DISABLE CONSTRAINT fk_user_roles_user;
 ALTER TABLE user_roles DISABLE CONSTRAINT fk_user_roles_role;
 ALTER TABLE products DISABLE CONSTRAINT fk_products_category;
@@ -34,6 +37,9 @@ TRUNCATE TABLE purchase_orders;
 TRUNCATE TABLE purchase_request_details;
 TRUNCATE TABLE purchase_requests;
 TRUNCATE TABLE user_roles;
+TRUNCATE TABLE module_details;
+TRUNCATE TABLE modules;
+TRUNCATE TABLE module_types;
 TRUNCATE TABLE products;
 TRUNCATE TABLE users;
 TRUNCATE TABLE suppliers;
@@ -44,6 +50,9 @@ TRUNCATE TABLE payment_methods;
 
 -- Restore foreign key enforcement.
 ALTER TABLE users ENABLE CONSTRAINT fk_users_department;
+ALTER TABLE modules ENABLE CONSTRAINT fk_modules_type;
+ALTER TABLE module_details ENABLE CONSTRAINT fk_module_details_role;
+ALTER TABLE module_details ENABLE CONSTRAINT fk_module_details_module;
 ALTER TABLE user_roles ENABLE CONSTRAINT fk_user_roles_user;
 ALTER TABLE user_roles ENABLE CONSTRAINT fk_user_roles_role;
 ALTER TABLE products ENABLE CONSTRAINT fk_products_category;

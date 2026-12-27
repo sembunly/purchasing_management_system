@@ -2,6 +2,18 @@
 -- Login: admin / 1
 -- The password below is a BCrypt hash, as required by Spring Security.
 
+-- Restore the roles first so the admin assignment below has a role to reference.
+MERGE INTO roles target
+USING (
+    SELECT 'ADMIN' name, 'Full system administration' description FROM dual UNION ALL
+    SELECT 'MANAGER', 'Purchasing approvals' FROM dual UNION ALL
+    SELECT 'STAFF', 'Purchasing operations' FROM dual
+) source
+ON (target.name = source.name)
+WHEN MATCHED THEN UPDATE SET target.description = source.description, target.is_active = 1
+WHEN NOT MATCHED THEN INSERT (name, description, is_active)
+VALUES (source.name, source.description, 1);
+
 MERGE INTO users target
 USING (
     SELECT 'admin' AS username,
@@ -49,3 +61,4 @@ WHEN NOT MATCHED THEN INSERT (name, description, is_active)
 VALUES (source.name, source.description, 1);
 
 COMMIT;
+
