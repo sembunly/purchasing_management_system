@@ -20,7 +20,7 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http, NavigationService navigationService) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/css/**", "/js/**").permitAll()
+                .requestMatchers("/css/**", "/js/**", "/fonts/**").permitAll()
                 .requestMatchers("/login", "/signup", "/access-denied").permitAll()
                 .requestMatchers(HttpMethod.POST, "/requests/*/approve", "/requests/*/reject")
                     .hasAnyRole("ADMIN", "MANAGER")
@@ -42,7 +42,10 @@ public class SecurityConfig {
                 .permitAll())
             .logout(logout -> logout
                 .logoutUrl("/logout")
-                .logoutSuccessUrl("/login?logout=true")
+                .invalidateHttpSession(true)
+                .clearAuthentication(true)
+                .deleteCookies("JSESSIONID")
+                .logoutSuccessUrl("/login")
                 .permitAll());
         return http.build();
     }

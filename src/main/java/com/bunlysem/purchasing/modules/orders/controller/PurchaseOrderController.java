@@ -28,6 +28,8 @@ public class PurchaseOrderController {
 
     public record RequestChoice(Long id,String number,String department) { }
     public record RequestLine(Long detailId, String product, BigDecimal quantity, BigDecimal price) { }
+    public record RequestLineOption(Long detailId, Long productId, String productName,
+                                    BigDecimal quantity, BigDecimal estimatedUnitPrice) { }
     public record SupplierChoice(Long id,String name) { }
     public record LineView(String product,BigDecimal quantity,BigDecimal price,BigDecimal amount) { }
 
@@ -137,9 +139,17 @@ public class PurchaseOrderController {
             where prd.purchase_request_id=? and prd.is_active=1 order by prd.id
             """, (rs,n)->new RequestLine(rs.getLong(1),rs.getString(2),rs.getBigDecimal(3),rs.getBigDecimal(4)),requestId);
     }
-    @GetMapping("/request/{requestId}/lines") @ResponseBody @PreAuthorize("@permissionService.hasPermission(authentication,'ORDERS','CREATE')") List<Map<String,Object>> requestLines(@PathVariable Long requestId) {
+    @GetMapping("/request/{requestId}/lines") @ResponseBody @PreAuthorize("@permissionService.hasPermission(authentication,'ORDERS','CREATE')") List<RequestLineOption> requestLines(@PathVariable Long requestId) {
         if (!isAvailableForOrder(requestId)) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose an approved request without a purchase order.");
-        return jdbc.queryForList("select id detail_id,product_id, (select name from products p where p.id=prd.product_id) product_name,quantity,estimated_unit_price from purchase_request_details prd where purchase_request_id=? and is_active=1",requestId);
+        return jdbc.query("""
+            select prd.id, prd.product_id, p.name product_name, prd.quantity, prd.estimated_unit_price
+            from purchase_request_details prd
+            join products p on p.id = prd.product_id
+            where prd.purchase_request_id = ? and prd.is_active = 1
+            order by prd.id
+            """, (rs, row) -> new RequestLineOption(
+                rs.getLong("id"), rs.getLong("product_id"), rs.getString("product_name"),
+                rs.getBigDecimal("quantity"), rs.getBigDecimal("estimated_unit_price")), requestId);
     }
 
     @PostMapping("/{id}/report") @PreAuthorize("@permissionService.hasPermission(authentication,'ORDERS','EDIT')")

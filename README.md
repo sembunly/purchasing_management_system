@@ -35,10 +35,9 @@ View application logs:
 docker compose logs -f spring-app
 ```
 
-For a fresh database, initialize the schema and demo data using:
-
-- `ORACLE/purchasing_schema.sql`
-- `ORACLE/demo_data.sql`
+For a fresh database, run `ORACLE/setup_and_seed.sql` as `purchasing_user`. After
+clearing data, rerun the same file to restore all demo data and admin permissions.
+Use `ORACLE/truncate_all_data.sql` when you want to clear the tables.
 
 See [Database Setup](doc/run-without-docker.md) for instructions.
 

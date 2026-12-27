@@ -22,9 +22,9 @@ GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE SEQUENCE,
 ALTER USER purchasing_user QUOTA UNLIMITED ON USERS;
 ```
 
-Connect to the database as `purchasing_user`. Open `ORACLE/purchasing_schema.sql` and run the SQL beginning with `CREATE TABLE departments` through the end of the file. Skip the introductory user-creation statements at the top; those are for Docker setup. This creates the tables and reference data. Then run `ORACLE/demo_data.sql` to add the development login `admin` / `1`.
+Connect to the database as `purchasing_user` and run `ORACLE/setup_and_seed.sql`. It creates any missing tables, adds the BLOB columns when needed, and loads demo data plus admin permissions. The demo login is `admin` / `1`.
 
-Run these scripts only for a new, empty schema. The schema script is not an upgrade script and its table-creation statements are not safe to rerun.
+After `ORACLE/truncate_all_data.sql`, rerun `ORACLE/setup_and_seed.sql` to restore the demo records. For a fresh database, create the `purchasing_user` account first using the SQL above, then connect as that user to run the setup script.
 
 ## 2. Start the application
 

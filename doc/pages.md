@@ -13,7 +13,7 @@ Open http://localhost:8080 — you are redirected to the login page.
 
 ## 2. Log in
 
-The seeded demo account (`ORACLE/demo_data.sql`) is:
+The seeded demo account (`ORACLE/setup_and_seed.sql`) is:
 
 | Username | Password |
 |---|---|
@@ -63,5 +63,5 @@ Reports, orders, products, and users are also reachable from the sidebar. The si
 
 - **403 / Access Denied:** the logged-in user lacks the required permission; grant it via `/settings/permissions` or insert a `module_details` row.
 - **404 on a sidebar link:** the module has no controller yet (see list above).
-- **Empty dashboard, reports, or orders:** the app only renders existing rows. Seed `purchase_orders`, suppliers, and order lines with SQL — `demo_data.sql` only creates the `admin` login and categories.
-- **Login fails:** confirm `demo_data.sql` was run against the same schema the app connects to.
+- **Empty dashboard, reports, or orders:** run `ORACLE/setup_and_seed.sql` to load the demo departments, suppliers, products, requests, orders, receipts, and payments.
+- **Login fails:** confirm `ORACLE/setup_and_seed.sql` was run against the same schema the app connects to.

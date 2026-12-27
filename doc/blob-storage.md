@@ -1,10 +1,8 @@
 # Product images and purchase order PDFs
 
-The database has 15 tables. New installations use `ORACLE/purchasing_schema.sql`.
-For an existing database, run `ORACLE/blob_migration.sql` as `purchasing_user`
-before starting the application (`ddl-auto: validate` checks the columns).
-Also run `ORACLE/remove_module_permission_tables.sql` once to remove the retired
-module permission tables.
+The database schema and BLOB columns are created or restored by
+`ORACLE/setup_and_seed.sql`. Run it as `purchasing_user` before starting the
+application (`ddl-auto: validate` checks the columns).
 
 Products: `/products` lists active products. Create or edit a product to upload
 a JPG/PNG image (maximum 5 MB). The saved image can be previewed and displayed;

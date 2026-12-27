@@ -1,7 +1,8 @@
 <!doctype html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
-<aside th:fragment="sidebar" class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar" aria-label="Main navigation">
+<th:block th:fragment="sidebar">
+<aside class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar" aria-label="Main navigation">
     <div class="sidebar-brand"><span class="brand-mark" aria-hidden="true">PM</span> Purchasing</div>
     <nav class="side-nav" aria-label="Modules">
         <div th:each="group : ${@navigationService.groups(#authentication)}">
@@ -26,11 +27,19 @@
             </a>
         </div>
     </nav>
-    <!-- Shared account data used by the global top-bar account menu. -->
-    <span id="current-user" class="visually-hidden"
-          th:attr="data-logout-url=@{/logout},data-csrf-token=${_csrf.token},data-csrf-parameter=${_csrf.parameterName}"
-          th:text="${#authentication.name}">admin</span>
     <script th:src="@{/js/app.js}"></script>
 </aside>
+<details class="account-menu">
+    <summary class="user-btn" aria-label="Account menu">
+        <span class="avatar" th:text="${#strings.substring(#authentication.name,0,1).toUpperCase()}">A</span>
+        <span class="account-name" th:text="${#authentication.name}">admin</span>
+    </summary>
+    <div class="account-menu-panel">
+        <form th:action="@{/logout}" method="post">
+            <button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Sign out</button>
+        </form>
+    </div>
+</details>
+</th:block>
 </body>
 </html>
