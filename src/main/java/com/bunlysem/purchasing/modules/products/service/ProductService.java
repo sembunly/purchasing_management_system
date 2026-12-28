@@ -51,7 +51,7 @@ public class ProductService {
                 throw new IllegalArgumentException("Upload a valid JPG or PNG image.");
             product.setImageData(bytes);
             product.setImageContentType(contentType);
-            product.setImageFilename(contentType.equals("image/png") ? "product.png" : "product.jpg");
+            product.setImageFilename(uploadedFilename(image.getOriginalFilename(), contentType));
         }
         return products.save(product);
     }
@@ -64,5 +64,14 @@ public class ProductService {
         if (bytes.length >= 3 && (bytes[0] & 0xff) == 0xff && (bytes[1] & 0xff) == 0xd8
             && (bytes[2] & 0xff) == 0xff) return "image/jpeg";
         return null;
+    }
+
+    private String uploadedFilename(String originalFilename, String contentType) {
+        String fallback = contentType.equals("image/png") ? "product.png" : "product.jpg";
+        if (originalFilename == null || originalFilename.isBlank()) return fallback;
+        String filename = originalFilename.replace('\\', '/');
+        filename = filename.substring(filename.lastIndexOf('/') + 1).trim();
+        if (filename.isBlank()) return fallback;
+        return filename.length() <= 255 ? filename : filename.substring(filename.length() - 255);
     }
 }
